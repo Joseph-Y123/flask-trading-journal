@@ -1,4 +1,4 @@
-def for_calender(trades):
+def for_calendar(trades):
     calendar_pnl = {}
     calendar = []
 
