@@ -9,6 +9,7 @@ from werkzeug.exceptions import abort
 from flask_mail import Message
 from itsdangerous import SignatureExpired, BadSignature
 from app.func import trade_calc
+from app.calender import for_calender
 from itsdangerous import URLSafeTimedSerializer
 from app import login_manager, bcrypt, mail, db, cache
 from google import genai
@@ -171,6 +172,24 @@ def logout():
     logout_user()
     return redirect(url_for('main.login'))
 
+# Calender
+@main.route('/calender', methods=['GET', 'POST'])
+@cache.cached(timeout=300, make_cache_key=automated_trade_cache_key)
+@login_required
+def calender():
+    stmt = (
+        select(TradeEntry)
+        .join(Entry)
+        .where(Entry.user_id == current_user.id)
+        .order_by(TradeEntry.exit_date.asc())
+    )
+
+    trades = db.session.scalars(stmt).all()
+    dates = for_calender(trades)
+
+
+    return render_template('calender.html',
+                           dates=dates)
 
 # Adding entry
 @main.route('/entry', methods=['GET', 'POST'])

@@ -11,7 +11,6 @@ def trade_calc(trades):
         "win_pnl": 0,
         "loss_pnl": 0,
         "exit_date": [],
-        "exit_date_str": [],
         "cumulative_pnl": [],
         "drawdown": [],
         "pnl": []
@@ -49,7 +48,7 @@ def trade_calc(trades):
             # first iteration
             if prev_day is None:
                 trading_summary['cumulative_pnl'].append(total_pnl_charts)
-                trading_summary['exit_date'].append(curr_date)
+                trading_summary['exit_date'].append(curr_date.strftime('%Y-%m-%d'))
               
             
             elif curr_date == prev_day:               
@@ -59,7 +58,7 @@ def trade_calc(trades):
                 total_pnl_charts += same_cumulative_pnl
                 trading_summary['cumulative_pnl'].append(total_pnl_charts)       
      
-                trading_summary["exit_date"].append(t.exit_date)
+                trading_summary["exit_date"].append(t.exit_date.strftime('%Y-%m-%d'))
                 same_cumulative_pnl = 0
             
             prev_day = curr_date
@@ -94,13 +93,6 @@ def trade_calc(trades):
     trading_summary["avg_loss"] = round(trading_summary['loss_pnl'] / loss if loss != 0 else 0, 2)
 
    
-    # data normalization for dates for each trade
-    for d in trading_summary["exit_date"]:
-        trading_summary["exit_date_str"].append(d.strftime('%Y-%m-%d'))
- 
-    del trading_summary["exit_date"] 
-
-
 
     total_pnl_dashboard = round(sum(pnl) if pnl else 0,2)
     total_trades = len(pnl)
