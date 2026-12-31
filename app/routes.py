@@ -9,7 +9,7 @@ from werkzeug.exceptions import abort
 from flask_mail import Message
 from itsdangerous import SignatureExpired, BadSignature
 from app.func import trade_calc
-from app.calender import for_calender
+from app.calendar import for_calendar
 from itsdangerous import URLSafeTimedSerializer
 from app import login_manager, bcrypt, mail, db, cache
 from google import genai
@@ -33,11 +33,16 @@ def get_serializer():
     return URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
 
 # Cache key for automated trades on dashboard
-def automated_trade_cache_key():
+def automated_trade_cache_key_dashboard():
     if not current_user.is_authenticated:
         return None
-    return f"user:{current_user.id}"
-
+    return f"dashboard-user:{current_user.id}"
+    
+# Cache key for calendar
+def automated_trade_cache_key_calendar():
+    if not current_user.is_authenticated:
+        return None
+    return f"calendar-user:{current_user.id}"
 
 login_manager.login_view = "main.login"
 @login_manager.user_loader
@@ -132,7 +137,7 @@ def login():
 # Dashboard
 @main.route('/dashboard', methods=['GET', 'POST'])
 @login_required
-@cache.cached(timeout=300, make_cache_key=automated_trade_cache_key)
+@cache.cached(timeout=300, make_cache_key=automated_trade_cache_key_dashboard)
 def dashboard():  
     username=current_user.username
 
@@ -172,11 +177,11 @@ def logout():
     logout_user()
     return redirect(url_for('main.login'))
 
-# Calender
-@main.route('/calender', methods=['GET', 'POST'])
-@cache.cached(timeout=300, make_cache_key=automated_trade_cache_key)
+# Calendar
+@main.route('/calendar', methods=['GET', 'POST'])
+@cache.cached(timeout=300, make_cache_key=automated_trade_cache_key_calendar)
 @login_required
-def calender():
+def calendar():
     stmt = (
         select(TradeEntry)
         .join(Entry)
@@ -185,10 +190,10 @@ def calender():
     )
 
     trades = db.session.scalars(stmt).all()
-    dates = for_calender(trades)
+    dates = for_calendar(trades)
 
 
-    return render_template('calender.html',
+    return render_template('calendar.html',
                            dates=dates)
 
 # Adding entry
@@ -218,7 +223,8 @@ def journal_trade_entry():
         db.session.commit()
         flash("Entry saved", "success")
 
-        cache.delete(automated_trade_cache_key())
+        cache.delete(automated_trade_cache_key_dashboard())
+        cache.delete(automated_trade_cache_key_calendar())
 
         return redirect(url_for('main.trades', page_num=1)) 
     
